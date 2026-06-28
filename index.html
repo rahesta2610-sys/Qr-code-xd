@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pembuat QR Code + Logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#06070d;
+    --bg-1:#0b0e1a;
+    --panel:#10142480;
+    --panel-solid:#10131f;
+    --line:#252b42;
+    --line-soft:#1a1f33;
+    --ink:#e8ecf7;
+    --ink-dim:#8993b8;
+    --ink-faint:#566089;
+    --cyan:#43f0e8;
+    --magenta:#ff4fd8;
+    --violet:#7c6bff;
+    --glow-cyan: 0 0 18px rgba(67,240,232,0.45);
+    --glow-magenta: 0 0 18px rgba(255,79,216,0.4);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:'Inter', sans-serif;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(124,107,255,0.16), transparent 45%),
+      radial-gradient(circle at 88% 18%, rgba(67,240,232,0.10), transparent 40%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 60%, var(--bg-0));
+    background-attachment:fixed;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:28px 14px 60px;
+  }
+  @media (min-width:640px){
+    body{padding:48px 24px 80px;}
+  }
+  .frame{
+    width:100%;
+    max-width:980px;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:12px;
+    margin-bottom:26px;
+    padding-bottom:18px;
+    border-bottom:1px solid var(--line-soft);
+    flex-wrap:wrap;
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--cyan);
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--cyan);
+    box-shadow:var(--glow-cyan);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:0.35;}
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(26px,6vw,38px);
+    margin:6px 0 0;
+    letter-spacing:-0.5px;
+    line-height:1.05;
+    background:linear-gradient(90deg, var(--ink) 30%, var(--cyan) 90%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .build-id{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+    letter-spacing:1px;
+    text-align:right;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:1.15fr 1fr;
+    gap:20px;
+  }
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:linear-gradient(160deg, rgba(16,19,31,0.92), rgba(10,12,20,0.92));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:22px;
+    backdrop-filter:blur(6px);
+    position:relative;
+    overflow:hidden;
+  }
+  .panel::before{
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:1px;
+    background:linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity:0.5;
+  }
+
+  label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:1.6px;
+    text-transform:uppercase;
+    margin-bottom:8px;
+    color:var(--ink-dim);
+    font-weight:500;
+  }
+  .field{margin-bottom:18px;}
+
+  input[type=text], input[type=url], textarea, select{
+    width:100%;
+    padding:11px 13px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#0b0e18;
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    color:var(--ink);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  textarea{resize:vertical; min-height:64px; font-family:'JetBrains Mono', monospace; font-size:13px;}
+  input:focus, textarea:focus, select:focus{
+    outline:none;
+    border-color:var(--cyan);
+    box-shadow:0 0 0 3px rgba(67,240,232,0.12);
+  }
+  select{
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0L5 6L10 0' fill='%2343f0e8'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 14px center;
+    padding-right:34px;
+  }
+
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .row .field{margin-bottom:0;}
+
+  .swatch-row{display:flex; gap:10px; align-items:center;}
+  input[type=color]{
+    width:44px; height:38px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:2px;
+    background:#0b0e18;
+    cursor:pointer;
+  }
+
+  input[type=range]{
+    width:100%;
+    -webkit-appearance:none;
+    height:4px;
+    background:var(--line);
+    border-radius:4px;
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:16px; height:16px;
+    border-radius:50%;
+    background:var(--cyan);
+    box-shadow:var(--glow-cyan);
+    cursor:pointer;
+    margin-top:-1px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px; height:16px;
+    border-radius:50%;
+    background:var(--cyan);
+    box-shadow:var(--glow-cyan);
+    cursor:pointer;
+    border:none;
+  }
+
+  .hint{font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--ink-faint); margin-top:6px; line-height:1.5;}
+
+  .file-drop{
+    border:1px dashed var(--line);
+    border-radius:12px;
+    padding:18px;
+    text-align:center;
+    cursor:pointer;
+    font-size:12.5px;
+    letter-spacing:0.3px;
+    color:var(--ink-dim);
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .file-drop:hover{border-color:var(--cyan); color:var(--cyan); background:rgba(67,240,232,0.04);}
+  .file-drop input{display:none;}
+
+  .logo-preview{
+    display:none;
+    align-items:center;
+    gap:10px;
+    margin-top:12px;
+    font-size:12px;
+    font-family:'JetBrains Mono', monospace;
+    color:var(--ink-dim);
+  }
+  .logo-preview img{width:36px;height:36px;object-fit:cover;border-radius:8px;border:1px solid var(--line);}
+  .logo-preview button{
+    background:none; border:1px solid var(--line); border-radius:8px;
+    padding:5px 10px; font-size:11px; cursor:pointer;
+    font-family:'JetBrains Mono', monospace; color:var(--ink-dim);
+    transition:border-color .15s, color .15s;
+  }
+  .logo-preview button:hover{border-color:var(--magenta); color:var(--magenta);}
+
+  .divider{
+    border:none;
+    border-top:1px solid var(--line-soft);
+    margin:22px 0;
+  }
+
+  .section-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:14.5px;
+    font-weight:600;
+    margin:0 0 16px;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    color:var(--ink);
+    letter-spacing:0.2px;
+  }
+  .section-title .num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--bg-0);
+    background:var(--cyan);
+    width:20px; height:20px;
+    border-radius:5px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:var(--glow-cyan);
+  }
+
+  .checkbox-row{display:flex; align-items:center; gap:10px;}
+  .checkbox-row label{margin:0; text-transform:none; letter-spacing:0; font-family:'Inter', sans-serif; font-size:13px; color:var(--ink-dim); font-weight:400;}
+  input[type=checkbox]{
+    width:18px; height:18px;
+    accent-color:var(--cyan);
+    cursor:pointer;
+  }
+
+  /* ---------- Preview column ---------- */
+  .preview-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    position:sticky;
+    top:20px;
+    align-self:start;
+  }
+  @media (max-width:760px){
+    .preview-col{position:static;}
+  }
+  #qrStage{
+    background:
+      linear-gradient(160deg, rgba(16,19,31,0.6), rgba(10,12,20,0.6));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:280px;
+    width:100%;
+    position:relative;
+  }
+  #qrStage::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    border-radius:16px;
+    background:
+      linear-gradient(transparent 0%, rgba(67,240,232,0.04) 50%, transparent 100%);
+    pointer-events:none;
+  }
+  #qrCanvasOut{
+    max-width:100%;
+    border-radius:6px;
+    position:relative;
+    z-index:1;
+  }
+  .empty-state{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-faint);
+    text-align:center;
+    line-height:1.7;
+    letter-spacing:0.3px;
+  }
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+    width:100%;
+  }
+  button.primary, button.secondary{
+    flex:1;
+    padding:13px 14px;
+    border-radius:10px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.3px;
+    cursor:pointer;
+    text-transform:uppercase;
+    transition:transform .12s, box-shadow .15s, background .15s, color .15s;
+  }
+  button.primary{
+    background:linear-gradient(95deg, var(--cyan), var(--violet));
+    color:#06070d;
+    border:none;
+    box-shadow:0 0 22px rgba(67,240,232,0.25);
+  }
+  button.primary:hover{transform:translateY(-1px); box-shadow:0 0 28px rgba(67,240,232,0.4);}
+  button.secondary{
+    background:transparent;
+    color:var(--ink-dim);
+    border:1px solid var(--line);
+  }
+  button.secondary:hover{border-color:var(--magenta); color:var(--magenta);}
+  button:disabled{opacity:0.35; cursor:not-allowed; transform:none !important; box-shadow:none !important;}
+
+  footer{
+    margin-top:30px;
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-faint);
+    letter-spacing:0.6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  footer .dot{
+    width:5px; height:5px; border-radius:50%;
+    background:var(--ink-faint);
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <div>
+      <div class="eyebrow"><span class="dot"></span>Generator Aktif — Lokal</div>
+      <h1>QR Code + Logo</h1>
+    </div>
+    <div class="build-id">REV.02 / CLIENT-SIDE</div>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="section-title"><span class="num">1</span>Konten</div>
+      <div class="field">
+        <label for="qrText">Teks atau URL</label>
+        <textarea id="qrText" placeholder="https://contoh.com atau teks apa saja">https://anthropic.com</textarea>
+      </div>
+
+      <div class="row" style="margin-bottom:18px;">
+        <div class="field">
+          <label for="qrSize">Ukuran (px)</label>
+          <input type="text" id="qrSize" value="320">
+        </div>
+        <div class="field">
+          <label for="qrLevel">Koreksi Error</label>
+          <select id="qrLevel">
+            <option value="L">Rendah (L)</option>
+            <option value="M" selected>Sedang (M)</option>
+            <option value="Q">Tinggi (Q)</option>
+            <option value="H" selected>Maks (H) — disarankan dgn logo</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Warna Modul</label>
+          <div class="swatch-row">
+            <input type="color" id="qrColorDark" value="#1c1b19">
+          </div>
+        </div>
+        <div class="field">
+          <label>Warna Latar</label>
+          <div class="swatch-row">
+            <input type="color" id="qrColorLight" value="#ffffff">
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="section-title"><span class="num">2</span>Logo (opsional)</div>
+      <div class="field">
+        <div class="file-drop" id="dropZone">
+          Klik untuk pilih gambar logo (PNG/JPG, disarankan persegi)
+          <input type="file" id="logoInput" accept="image/*">
+        </div>
+        <div class="logo-preview" id="logoPreview">
+          <img id="logoThumb" alt="Pratinjau logo">
+          <span id="logoName"></span>
+          <button id="logoRemove" type="button">Hapus</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="logoSize">Ukuran logo (% dari QR)</label>
+        <input type="range" id="logoSize" min="10" max="35" value="20">
+        <div class="hint" id="logoSizeHint">20% — semakin besar logo, semakin tinggi risiko QR gagal dipindai.</div>
+      </div>
+
+      <div class="field checkbox-row">
+        <input type="checkbox" id="logoBg" checked>
+        <label for="logoBg">Beri latar putih bulat di belakang logo</label>
+      </div>
+
+      <hr class="divider">
+
+      <div class="section-title"><span class="num">3</span>Teks Tambahan</div>
+      <div class="field">
+        <label for="captionText">Teks (mis. "SCAN ME" / nama toko)</label>
+        <input type="text" id="captionText" placeholder="Tulis teks di sini (opsional)">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="captionPos">Posisi</label>
+          <select id="captionPos">
+            <option value="bottom" selected>Bawah</option>
+            <option value="top">Atas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="captionSize">Ukuran Font (px)</label>
+          <input type="text" id="captionSize" value="22">
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <div class="field">
+          <label>Warna Teks</label>
+          <div class="swatch-row">
+            <input type="color" id="captionColor" value="#1c1b19">
+          </div>
+        </div>
+        <div class="field" style="display:flex; align-items:end;">
+          <div class="checkbox-row">
+            <input type="checkbox" id="captionBold" checked>
+            <label for="captionBold">Tebal</label>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="section-title"><span class="num">4</span>Bingkai</div>
+      <div class="field checkbox-row">
+        <input type="checkbox" id="frameEnabled">
+        <label for="frameEnabled">Aktifkan bingkai</label>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <div class="field">
+          <label for="framePadding">Jarak Dalam (px)</label>
+          <input type="text" id="framePadding" value="24">
+        </div>
+        <div class="field">
+          <label for="frameWidth">Tebal Garis (px)</label>
+          <input type="text" id="frameWidth" value="6">
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <div class="field">
+          <label>Warna Bingkai</label>
+          <div class="swatch-row">
+            <input type="color" id="frameColor" value="#1c1b19">
+          </div>
+        </div>
+        <div class="field">
+          <label>Warna Latar Bingkai</label>
+          <div class="swatch-row">
+            <input type="color" id="frameBgColor" value="#ffffff">
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px;">
+        <label for="frameRadius">Lengkungan Sudut (px)</label>
+        <input type="range" id="frameRadius" min="0" max="60" value="0">
+      </div>
+    </div>
+
+    <div class="panel preview-col">
+      <div class="section-title" style="width:100%;"><span class="num">→</span>Pratinjau</div>
+      <div id="qrStage">
+        <div class="empty-state" id="emptyState">Pratinjau QR akan<br>muncul di sini</div>
+        <canvas id="qrCanvasOut" style="display:none;"></canvas>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btnDownloadPng">Unduh PNG</button>
+        <button class="secondary" id="btnDownloadJpg">Unduh JPG</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Semua proses berjalan di peramban Anda<span class="dot"></span>tidak ada data yang dikirim ke server</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.4.4/qrcode.min.js"></script>
+<script>
+(function(){
+  const qrText = document.getElementById('qrText');
+  const qrSize = document.getElementById('qrSize');
+  const qrLevel = document.getElementById('qrLevel');
+  const qrColorDark = document.getElementById('qrColorDark');
+  const qrColorLight = document.getElementById('qrColorLight');
+  const logoInput = document.getElementById('logoInput');
+  const dropZone = document.getElementById('dropZone');
+  const logoPreview = document.getElementById('logoPreview');
+  const logoThumb = document.getElementById('logoThumb');
+  const logoName = document.getElementById('logoName');
+  const logoRemove = document.getElementById('logoRemove');
+  const logoSize = document.getElementById('logoSize');
+  const logoSizeHint = document.getElementById('logoSizeHint');
+  const logoBg = document.getElementById('logoBg');
+  const captionText = document.getElementById('captionText');
+  const captionPos = document.getElementById('captionPos');
+  const captionSize = document.getElementById('captionSize');
+  const captionColor = document.getElementById('captionColor');
+  const captionBold = document.getElementById('captionBold');
+  const frameEnabled = document.getElementById('frameEnabled');
+  const framePadding = document.getElementById('framePadding');
+  const frameWidth = document.getElementById('frameWidth');
+  const frameColor = document.getElementById('frameColor');
+  const frameBgColor = document.getElementById('frameBgColor');
+  const frameRadius = document.getElementById('frameRadius');
+  const qrStage = document.getElementById('qrStage');
+  const outCanvas = document.getElementById('qrCanvasOut');
+  const emptyState = document.getElementById('emptyState');
+  const btnPng = document.getElementById('btnDownloadPng');
+  const btnJpg = document.getElementById('btnDownloadJpg');
+
+  let logoImage = null;
+  const sourceCanvas = document.createElement('canvas');
+
+  let debounceTimer = null;
+  function scheduleRender(){
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(render, 200);
+  }
+
+  function render(){
+    const text = qrText.value.trim();
+    if(!text){
+      outCanvas.style.display='none';
+      emptyState.style.display='block';
+      emptyState.textContent = 'Pratinjau QR akan muncul di sini';
+      btnPng.disabled = true;
+      btnJpg.disabled = true;
+      return;
+    }
+    let size = parseInt(qrSize.value, 10);
+    if(isNaN(size) || size < 64) size = 64;
+    if(size > 1024) size = 1024;
+
+    /* global QRCode */
+    QRCode.toCanvas(sourceCanvas, text, {
+      width: size,
+      margin: 1,
+      errorCorrectionLevel: qrLevel.value,
+      color: {
+        dark: qrColorDark.value,
+        light: qrColorLight.value
+      }
+    }, function(err){
+      if(err){
+        outCanvas.style.display='none';
+        emptyState.style.display='block';
+        emptyState.textContent = 'Gagal membuat QR. Coba persingkat teks atau ganti level koreksi error.';
+        btnPng.disabled = true;
+        btnJpg.disabled = true;
+        return;
+      }
+
+      const qrDim = sourceCanvas.width;
+
+      // siapkan canvas QR+logo dulu (ukuran = qrDim)
+      const qrLayer = document.createElement('canvas');
+      qrLayer.width = qrDim;
+      qrLayer.height = qrDim;
+      const qctx = qrLayer.getContext('2d');
+      qctx.drawImage(sourceCanvas,0,0);
+
+      if(logoImage){
+        const pct = parseInt(logoSize.value,10) / 100;
+        const logoDim = qrDim * pct;
+        const cx = qrDim/2, cy = qrDim/2;
+        if(logoBg.checked){
+          qctx.save();
+          qctx.fillStyle = '#ffffff';
+          const r = (logoDim/2) + (qrDim*0.018);
+          qctx.beginPath();
+          qctx.arc(cx, cy, r, 0, Math.PI*2);
+          qctx.fill();
+          qctx.restore();
+        }
+        qctx.drawImage(logoImage, cx - logoDim/2, cy - logoDim/2, logoDim, logoDim);
+      }
+
+      // hitung dimensi bingkai & teks
+      const useFrame = frameEnabled.checked;
+      let pad = useFrame ? (parseInt(framePadding.value,10) || 0) : 0;
+      if(pad < 0) pad = 0;
+      let border = useFrame ? (parseInt(frameWidth.value,10) || 0) : 0;
+      if(border < 0) border = 0;
+      const radius = useFrame ? (parseInt(frameRadius.value,10) || 0) : 0;
+
+      const text = captionText.value.trim();
+      let fontSize = parseInt(captionSize.value,10);
+      if(isNaN(fontSize) || fontSize < 8) fontSize = 8;
+      if(fontSize > 120) fontSize = 120;
+      const textGap = text ? Math.round(fontSize * 0.8) : 0;
+      const textBlockHeight = text ? (fontSize + textGap) : 0;
+
+      const innerW = qrDim;
+      const innerH = qrDim + textBlockHeight;
+
+      const totalW = innerW + 2*pad + 2*border;
+      const totalH = innerH + 2*pad + 2*border;
+
+      outCanvas.width = totalW;
+      outCanvas.height = totalH;
+      const ctx = outCanvas.getContext('2d');
+      ctx.clearRect(0,0,totalW,totalH);
+
+      function roundedRectPath(x,y,w,h,r){
+        const rr = Math.min(r, w/2, h/2);
+        ctx.beginPath();
+        ctx.moveTo(x+rr, y);
+        ctx.arcTo(x+w, y, x+w, y+h, rr);
+        ctx.arcTo(x+w, y+h, x, y+h, rr);
+        ctx.arcTo(x, y+h, x, y, rr);
+        ctx.arcTo(x, y, x+w, y, rr);
+        ctx.closePath();
+      }
+
+      // latar (bingkai atau putih polos)
+      if(useFrame){
+        roundedRectPath(0,0,totalW,totalH,radius);
+        ctx.fillStyle = frameBgColor.value;
+        ctx.fill();
+        if(border > 0){
+          ctx.lineWidth = border;
+          roundedRectPath(border/2, border/2, totalW-border, totalH-border, Math.max(radius-border/2,0));
+          ctx.strokeStyle = frameColor.value;
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0,0,totalW,totalH);
+      }
+
+      // posisi QR di dalam frame
+      const qrX = pad + border;
+      let qrY = pad + border;
+      let textY;
+      if(text && captionPos.value === 'top'){
+        textY = pad + border + fontSize*0.85;
+        qrY = pad + border + textBlockHeight;
+      } else if(text){
+        textY = pad + border + qrDim + textGap*0.5 + fontSize*0.85;
+      }
+
+      ctx.drawImage(qrLayer, qrX, qrY);
+
+      if(text){
+        ctx.fillStyle = captionColor.value;
+        ctx.font = (captionBold.checked ? '700 ' : '400 ') + fontSize + 'px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(text, totalW/2, textY);
+      }
+
+      outCanvas.style.display='block';
+      emptyState.style.display='none';
+      btnPng.disabled = false;
+      btnJpg.disabled = false;
+    });
+  }
+
+  [qrText, qrSize, qrLevel, qrColorDark, qrColorLight, logoSize, logoBg,
+   captionText, captionPos, captionSize, captionColor, captionBold,
+   frameEnabled, framePadding, frameWidth, frameColor, frameBgColor, frameRadius
+  ].forEach(el=>{
+    el.addEventListener('input', scheduleRender);
+  });
+
+  dropZone.addEventListener('click', ()=> logoInput.click());
+
+  logoInput.addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        logoImage = img;
+        logoThumb.src = ev.target.result;
+        logoName.textContent = file.name.length > 18 ? file.name.slice(0,15)+'…' : file.name;
+        logoPreview.style.display = 'flex';
+        render();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  logoRemove.addEventListener('click', ()=>{
+    logoImage = null;
+    logoInput.value = '';
+    logoPreview.style.display = 'none';
+    render();
+  });
+
+  logoSize.addEventListener('input', ()=>{
+    logoSizeHint.textContent = logoSize.value + '% — semakin besar logo, semakin tinggi risiko QR gagal dipindai.';
+  });
+
+  function download(type){
+    const ext = type === 'image/jpeg' ? 'jpg' : 'png';
+    let canvasToExport = outCanvas;
+    if(type === 'image/jpeg'){
+      const tmp = document.createElement('canvas');
+      tmp.width = outCanvas.width;
+      tmp.height = outCanvas.height;
+      const tctx = tmp.getContext('2d');
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0,0,tmp.width,tmp.height);
+      tctx.drawImage(outCanvas,0,0);
+      canvasToExport = tmp;
+    }
+    const link = document.createElement('a');
+    link.download = 'qrcode.' + ext;
+    link.href = canvasToExport.toDataURL(type, 0.95);
+    link.click();
+  }
+
+  btnPng.addEventListener('click', ()=> download('image/png'));
+  btnJpg.addEventListener('click', ()=> download('image/jpeg'));
+
+  render();
+})();
+</script>
+</body>
+</html>
